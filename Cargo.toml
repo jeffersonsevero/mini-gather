@@ -10,7 +10,8 @@ publish = false
 name = "app"
 
 [dependencies]
-laravel-rust = { version = "0.3", features = ["database-mysql", "redis", "sqs"] }
+laravel-rust = { version = "0.3", features = ["database-mysql", "redis", "sqs", "reverb"] }
+livekit-api = { version = "0.12", default-features = false, features = ["access-token"] }
 mimalloc = "0.1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

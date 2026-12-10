@@ -1,0 +1,17 @@
+# Replace example.com with your domain and the key pair with the output of:
+#   docker run --rm livekit/livekit-server generate-keys
+port: 7880
+log_level: info
+rtc:
+  tcp_port: 7881
+  port_range_start: 50000
+  port_range_end: 60000
+  use_external_ip: true
+turn:
+  enabled: true
+  domain: turn.example.com
+  tls_port: 5349
+  udp_port: 3478
+  external_tls: true
+keys:
+  CHANGE_ME_API_KEY: CHANGE_ME_API_SECRET_OF_AT_LEAST_32_CHARACTERS

@@ -1,0 +1,15 @@
+[Unit]
+Description=Mini-Gather Reverb WebSocket server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=minigather
+WorkingDirectory=/srv/mini-gather
+ExecStart=/srv/mini-gather/target/release/mini-gather reverb:start
+Restart=always
+RestartSec=2
+LimitNOFILE=65536
+
+[Install]
+WantedBy=multi-user.target

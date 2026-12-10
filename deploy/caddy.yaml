@@ -1,0 +1,67 @@
+# Caddy with the layer4 module (image livekit/caddyl4). Replace example.com with your domain.
+# Port 443 is shared by SNI:
+#   turn.example.com     -> TLS ends here, raw TCP to LiveKit's TURN (external_tls)
+#   livekit.example.com  -> TLS ends here, LiveKit signalling on 7880
+#   app / ws             -> passed through untouched to the HTTP server below, which adds X-Forwarded-* headers
+logging:
+  logs:
+    default:
+      level: INFO
+storage:
+  module: file_system
+  root: /data
+apps:
+  tls:
+    certificates:
+      automate:
+        - livekit.example.com
+        - turn.example.com
+  layer4:
+    servers:
+      main:
+        listen: [":443"]
+        routes:
+          - match:
+              - tls:
+                  sni: [turn.example.com]
+            handle:
+              - handler: tls
+              - handler: proxy
+                upstreams:
+                  - dial: ["127.0.0.1:5349"]
+          - match:
+              - tls:
+                  sni: [livekit.example.com]
+            handle:
+              - handler: tls
+                connection_policies:
+                  - alpn: ["http/1.1"]
+              - handler: proxy
+                upstreams:
+                  - dial: ["127.0.0.1:7880"]
+          - match:
+              - tls:
+                  sni: [app.example.com, ws.example.com]
+            handle:
+              - handler: proxy
+                upstreams:
+                  - dial: ["127.0.0.1:8443"]
+  http:
+    http_port: 80
+    https_port: 8443
+    servers:
+      web:
+        listen: ["127.0.0.1:8443"]
+        routes:
+          - match:
+              - host: [app.example.com]
+            handle:
+              - handler: reverse_proxy
+                upstreams:
+                  - dial: "127.0.0.1:8000"
+          - match:
+              - host: [ws.example.com]
+            handle:
+              - handler: reverse_proxy
+                upstreams:
+                  - dial: "127.0.0.1:8080"

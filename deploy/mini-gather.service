@@ -1,0 +1,15 @@
+[Unit]
+Description=Mini-Gather web server
+After=network-online.target mysql.service
+Wants=network-online.target
+
+[Service]
+User=minigather
+WorkingDirectory=/srv/mini-gather
+ExecStart=/srv/mini-gather/target/release/mini-gather
+Restart=always
+RestartSec=2
+TimeoutStopSec=30
+
+[Install]
+WantedBy=multi-user.target
