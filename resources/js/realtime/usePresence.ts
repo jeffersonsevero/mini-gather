@@ -9,6 +9,8 @@ interface WhisperMeta {
     user_id?: string;
 }
 
+type PosWhisper = RemotePos & { id?: string };
+
 export function usePresence(spaceId: number) {
     const { channel } = useEchoPresence(`space.${spaceId}`);
 
@@ -26,7 +28,7 @@ export function usePresence(spaceId: number) {
             const { me, moving } = store();
             if (!me) return;
 
-            const payload: RemotePos = { x: me.x, y: me.y, facing: me.facing, moving };
+            const payload: PosWhisper = { id: String(me.id), x: me.x, y: me.y, facing: me.facing, moving };
             const key = JSON.stringify(payload);
             if (!force && key === lastSent) return;
 
@@ -54,9 +56,12 @@ export function usePresence(spaceId: number) {
                 sendPos(true);
             })
             .leaving((member: Member) => store().removeMember(String(member.id)))
-            .listenForWhisper('pos', (pos: RemotePos, meta?: WhisperMeta) => {
-                const id = senderId(meta);
-                if (id && isPos(pos)) store().setPosition(id, pos);
+            .listenForWhisper('pos', (whisper: PosWhisper, meta?: WhisperMeta) => {
+                const id = senderId(whisper, meta);
+                if (!id || !isPos(whisper)) return;
+
+                const { x, y, facing, moving } = whisper;
+                store().setPosition(id, { x, y, facing, moving });
             });
 
         const unsubscribe = useOffice.subscribe((state, previous) => {
@@ -71,9 +76,14 @@ export function usePresence(spaceId: number) {
     }, [channel]);
 }
 
-// Reverb stamps presence whispers with the sender's member id; never trust an id in the payload...
-function senderId(meta?: WhisperMeta): string | null {
-    return meta?.user_id ? String(meta.user_id) : null;
+// The local reverb:start stamps presence whispers with the sender's member id, but Laravel Cloud's
+// managed Reverb does not. There we fall back to the id in the payload, accepted only for a member
+// currently present on the channel, so it can't conjure avatars for people who aren't here.
+function senderId(whisper: PosWhisper, meta?: WhisperMeta): string | null {
+    if (meta?.user_id) return String(meta.user_id);
+
+    const id = typeof whisper?.id === 'string' ? whisper.id : null;
+    return id && useOffice.getState().members.has(id) ? id : null;
 }
 
 function isPos(value: RemotePos): boolean {
