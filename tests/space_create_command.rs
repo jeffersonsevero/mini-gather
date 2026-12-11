@@ -4,10 +4,17 @@ use laravel::testing::prelude::*;
 
 #[laravel::test]
 async fn it_creates_a_space_with_a_new_owner(app: Application) -> laravel::Result<()> {
-    app.command_args(["space:create", "sede", "Sede", "Owner@Example.com", "--owner-name", "Olga"])
-        .await
-        .assert_successful()
-        .assert_output_contains("Temporary password:");
+    app.command_args([
+        "space:create",
+        "sede",
+        "Sede",
+        "Owner@Example.com",
+        "--owner-name",
+        "Olga",
+    ])
+    .await
+    .assert_successful()
+    .assert_output_contains("Temporary password:");
 
     let space = Space::first_where(Space::slug.eq("sede")).await?.unwrap();
     let owner = User::first_where(User::email.eq("owner@example.com")).await?.unwrap();

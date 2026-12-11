@@ -30,5 +30,8 @@ pub async fn show(Authenticated(user): Authenticated<User>, space: Space) -> lar
     let map_url = format!("/{}", space.map_path);
     let can_manage = user.can(SpacePolicy::manage, &space).await?;
 
-    Ok(inertia::render("Spaces/Show", props! { space, map_url, me, positions, can_manage }))
+    Ok(inertia::render(
+        "Spaces/Show",
+        props! { space, map_url, me, positions, can_manage },
+    ))
 }

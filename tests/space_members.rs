@@ -46,7 +46,8 @@ async fn plain_members_cannot_manage(app: Application) -> laravel::Result<()> {
         .await
         .assert_forbidden();
 
-    app.assert_database_missing("users", json!({ "email": "eve@example.com" })).await;
+    app.assert_database_missing("users", json!({ "email": "eve@example.com" }))
+        .await;
 
     Ok(())
 }
