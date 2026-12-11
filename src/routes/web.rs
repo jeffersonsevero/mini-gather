@@ -1,9 +1,7 @@
 use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 use laravel::prelude::*;
 
-use crate::http::handlers::{
-    media_tokens, passwords, sessions, space_members, space_positions, spaces, welcome,
-};
+use crate::http::handlers::{media_tokens, passwords, sessions, space_members, space_positions, spaces, welcome};
 
 pub fn routes(route: &mut Router) {
     route.get("/", welcome::show);

@@ -29,10 +29,7 @@ pub async fn add(space: &Space, name: &str, email: &str, role: SpaceRole) -> lar
     };
 
     if !space.has_member(&user).await? {
-        space
-            .members()
-            .attach((&user, joined!(SpaceMember { role })))
-            .await?;
+        space.members().attach((&user, joined!(SpaceMember { role }))).await?;
     }
 
     Ok(Added {
@@ -42,7 +39,9 @@ pub async fn add(space: &Space, name: &str, email: &str, role: SpaceRole) -> lar
 }
 
 fn sprite_for(email: &str) -> &'static str {
-    let hash = email.bytes().fold(0usize, |hash, byte| hash.wrapping_mul(31).wrapping_add(byte as usize));
+    let hash = email
+        .bytes()
+        .fold(0usize, |hash, byte| hash.wrapping_mul(31).wrapping_add(byte as usize));
 
     SPRITES[hash % SPRITES.len()]
 }

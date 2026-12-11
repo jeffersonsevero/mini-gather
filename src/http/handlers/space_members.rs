@@ -25,7 +25,10 @@ pub async fn index(Authenticated(user): Authenticated<User>, space: Space) -> la
         .get()
         .await?;
 
-    Ok(inertia::render("Spaces/Members", props! { space, members, me => user.id }))
+    Ok(inertia::render(
+        "Spaces/Members",
+        props! { space, members, me => user.id },
+    ))
 }
 
 pub async fn store(
