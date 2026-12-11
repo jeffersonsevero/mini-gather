@@ -1,34 +1,68 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Mini-Gather
 
-## About Laravel
+Escritório virtual 2D para uso interno: cada pessoa anda com um avatar pelo mapa e, ao se aproximar de alguém, áudio, vídeo e compartilhamento de tela se conectam automaticamente.
 
-Laravel for Rust is a full-stack web framework built for ambitious applications. We believe building software should be a productive, rewarding experience from day one. Laravel gives you everything you need out of the box by handling the foundational pieces of modern web development, such as:
+- **Backend:** [Laravel for Rust](https://laravel.com/rust/docs) + MySQL
+- **Frontend:** Inertia + React + TypeScript + Tailwind, com o mapa em [Phaser](https://phaser.io)
+- **Tempo real:** Reverb (posição dos avatares) e [LiveKit](https://livekit.io) (áudio, vídeo e tela)
 
-- [Simple, fast routing engine](https://laravel.com/rust/docs/routing).
-- Modern frontends in React or Vue with [Inertia](https://laravel.com/rust/docs/inertia).
-- Expressive [request validation](https://laravel.com/rust/docs/validation).
-- Multiple back-ends for [session](https://laravel.com/rust/docs/session) and [cache](https://laravel.com/rust/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/rust/docs/models).
-- Database agnostic [schema migrations](https://laravel.com/rust/docs/migrations).
-- [Robust background job processing](https://laravel.com/rust/docs/queues).
-- [Concurrent task management](https://laravel.com/rust/docs/tasks).
-- [Durable, fault-tolerant workflows](https://laravel.com/rust/docs/workflows).
-- [Real-time event broadcasting](https://laravel.com/rust/docs/broadcasting).
+## Desenvolvimento
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+O único requisito é o [Docker](https://docs.docker.com/get-docker/) (no Windows e no macOS, o Docker Desktop).
 
-## Learning Laravel
+```shell
+docker compose up --build
+```
 
-Laravel for Rust has extensive and thorough [documentation](https://laravel.com/rust/docs), making it a breeze to get started with the framework. If you're new to Laravel for Rust, start with the [installation guide](https://laravel.com/rust/docs/installation).
+A primeira subida compila o backend em Rust e leva cerca de 10 minutos. As seguintes reaproveitam o cache. Quando o log do `app` mostrar o servidor no ar, abra <http://localhost:8000> e entre com uma das contas de exemplo (senha `password`):
 
-## Code of Conduct
+| E-mail | Papel no espaço "Escritório" |
+| --- | --- |
+| `ana@example.com` | Dona (gerencia membros) |
+| `bruno@example.com` | Membro |
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+Para testar a proximidade, entre com cada conta num navegador (ou numa janela anônima) e aproxime os avatares.
 
-## Security Vulnerabilities
+Na primeira subida, o container cria o `.env` a partir do `.env.example`, gera a `APP_KEY`, roda as migrations e popula o banco. Salvar um arquivo em `src/` recompila e reinicia o servidor. Mudanças em `resources/` são recarregadas pelo Vite.
 
-Please review [our security policy](https://github.com/laravel/rust/security/policy) on how to report security vulnerabilities.
+### Serviços
 
-## License
+| Serviço | Porta | Papel |
+| --- | --- | --- |
+| `app` | 8000, 5173 | Servidor, fila e Vite (`npm run dev`) |
+| `reverb` | 8080 | WebSocket (`reverb:start`) |
+| `mysql` | 3306 | Banco (`root` / `password`) |
+| `livekit` | 7880, 7881, 7882/udp | Servidor de mídia em modo dev |
 
-Laravel for Rust is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+### Comandos úteis
+
+Rode os comandos do projeto dentro do container `app`:
+
+```shell
+docker compose exec app cargo test
+docker compose exec app cargo clippy --all-targets
+docker compose exec app cargo fmt
+docker compose exec app npm run types:check
+docker compose exec app npm run check
+docker compose exec app cargo run -- route:list
+docker compose exec app cargo run -- migrate:fresh --seed
+```
+
+Para parar, use `docker compose down`. Para começar do zero (banco, caches e dependências), use `docker compose down -v` e apague o `.env`.
+
+## Arquitetura
+
+- **Espaços e membros:** cada espaço tem um mapa e membros com papel `owner` ou `member`. Só o dono gerencia membros (`SpacePolicy`).
+- **Movimento:** os navegadores trocam a posição entre si por *whispers* no canal de presença `space.{id}` do Reverb. O servidor só autoriza a entrada no canal e salva a última posição a cada 10 segundos.
+- **Mídia:** há uma sala LiveKit por espaço. O servidor emite o token (`POST /spaces/{id}/media-token`) e cada navegador assina o áudio e o vídeo de quem está a até 3 tiles de distância.
+- **Mapa:** arquivo do [Tiled](https://www.mapeditor.org) em `public/maps/`, com as camadas `ground` e `walls` (colisão).
+
+A organização das pastas e as convenções de código estão no [AGENTS.md](AGENTS.md).
+
+## Contribuindo
+
+- Antes de abrir o PR, rode os testes, o clippy, o fmt e os checks do frontend (os mesmos do CI, em `.github/workflows/ci.yml`).
+
+## Deploy
+
+Produção roda numa VM única com systemd, Caddy e LiveKit. O passo a passo está em [deploy/README.md](deploy/README.md).
